@@ -59,9 +59,17 @@ h1{font:700 clamp(34px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
 .lvup{font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--ok)}
 .status[hidden]{display:none}
 #wrap{position:relative}
-.ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
+.ov{position:absolute;inset:0;z-index:5;display:flex;overflow:auto;padding:8px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.menu{margin:auto;width:100%;max-width:820px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center}
+.mhead{display:flex;flex-direction:column;align-items:center;gap:2px}
+.mset{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:6px 18px;text-align:left}
+.menu .set{gap:5px;flex-wrap:wrap}
+.menu .set>span{width:74px;flex:none;font-size:13px;line-height:1.1}
+.menu .chip{min-height:36px;min-width:40px;padding:0 10px;font-size:14px}
+.menu .go{margin-top:4px}
+.bpmv{min-width:72px;text-align:center;font:700 24px/1 "Barlow Condensed",sans-serif}.bpmv small{font-size:14px;color:var(--mute)}
 .ov[hidden]{display:none}
-.ov .go{min-height:64px;padding:0 52px;font-size:22px;border-radius:14px;margin-top:6px}
+.ov .go{min-height:58px;padding:0 56px;font-size:22px;border-radius:14px}
 .ov .score{font:700 52px/1 "Barlow Condensed",sans-serif}
 .ov .lbl{font-size:16px;color:var(--ink)}
 .gear{width:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:20px}
@@ -281,13 +289,13 @@ function renderBar(){
   if(st.run){
     const b=best[keyOf()]||0,beat=st.score>b&&st.score>0,pct=beat?100:b?st.score/b*100:0;
     bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
-  }else bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="title">${NAMES[st.mode]}</div><button class="gear" id="gear" aria-label="Settings">⚙</button>`;
+  }else bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="title">${NAMES[st.mode]}</div>${st.mode==='explore'?'<button class="gear" id="gear" aria-label="Settings">⚙</button>':''}`;
 }
 function renderOv(){
   const ov=$('ov'),h=hist[keyOf()]||[],b=best[keyOf()]||0;
   const head=st.last?`<div class="score">${st.last.score} pts</div>${st.last.level?`<div class="lbl">Reached level ${st.last.level} · ${st.last.bpm} BPM</div>`:''}<div class="lbl">${st.last.acc}% accuracy · ${st.last.isBest?'<span class="new">new best!</span>':'best '+st.last.best}</div>`
     :`<div class="lbl">${{find:'Tap every spot of the note',string:'One tap per note · 10 in a row = +10',tempo:`${st.bpm} BPM · pick the note before the next beat 1`,climb:`Start at ${st.cbpm} BPM · 5 lives · 2 in a row = +1 life · +5 BPM every 10 notes`,name:'Name the glowing spot'}[st.mode]}</div>${b?`<div class="lbl">best ${b}</div>`:''}`;
-  ov.innerHTML=`${head}${h.length?`<div class="lbl" style="color:var(--mute)">recent ${h.slice(-6).join(' · ')}</div>`:''}<button class="go" id="start">${st.last?'Play again':'Start'}</button>`;
+  ov.innerHTML=`<div class="menu"><div class="mhead">${head}${h.length?`<div class="lbl" style="color:var(--mute)">recent ${h.slice(-6).join(' · ')}</div>`:''}</div><div class="mset">${settingsRows()}</div><button class="go" id="start">${st.last?'Play again':'Start'}</button></div>`;
   ov.hidden=false;
 }
 function renderStatus(){
@@ -325,7 +333,7 @@ function renderCtrl(){
   }else el.innerHTML='';
 }
 
-function renderSettings(){
+function settingsRows(){
   const chips=(g,opts,cur)=>opts.map(([v,l])=>`<button class="chip" data-g="${g}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('');
   let h='';
   if(st.mode!=='explore'&&st.mode!=='climb'){
@@ -333,11 +341,13 @@ function renderSettings(){
     h+=`<div class="set"><span>Time</span>${chips('dur',[[30,'30s'],[60,'60s'],[90,'90s'],[0,'No timer']],st.dur)}</div>`;
   }
   if(st.mode!=='climb')h+=`<div class="set"><span>Strings</span>${SN.map((n,s)=>`<button class="chip" data-g="str" data-v="${s}" aria-pressed="${!!st.strings[s]}">${n}</button>`).join('')}</div>`;
-  if(isMetro())h+=`<div class="set"><span>${st.mode==='climb'?'Start tempo (BPM)':'Tempo (BPM)'}</span>${chips(st.mode==='climb'?'cbpm':'bpm',[[40,'40'],[50,'50'],[60,'60'],[70,'70'],[80,'80'],[90,'90'],[100,'100'],[120,'120']],st.mode==='climb'?st.cbpm:st.bpm)}</div>`;
-  if(isStr())h+=`<div class="set"><span>${isMetro()?'Note sound (click always on)':'Sound'}</span>${chips('snd',[[true,'On'],[false,'Off']],st.sound)}<button class="chip" data-g="test" data-v="1">Test ▶</button></div>`;
+  if(isMetro())h+=`<div class="set"><span>${st.mode==='climb'?'Start tempo':'Tempo'}</span><button class="chip" data-g="bpmd" data-v="-5" aria-label="Slower">−</button><b class="bpmv">${st.mode==='climb'?st.cbpm:st.bpm} <small>BPM</small></b><button class="chip" data-g="bpmd" data-v="5" aria-label="Faster">+</button></div>`;
+  if(isStr())h+=`<div class="set"><span>${isMetro()?'Note sound':'Sound'}</span>${chips('snd',[[true,'On'],[false,'Off']],st.sound)}<button class="chip" data-g="test" data-v="1">Test ▶</button></div>`;
   h+=`<div class="set"><span>Names</span>${chips('flat',[[false,'Sharps ♯'],[true,'Flats ♭']],st.flat)}</div>`;
-  h+=`<p class="note">Best scores are saved in this browser, per mode, note set and time.</p><button class="go done" id="done">Done</button>`;
-  $('settings').innerHTML=h;
+  return h;
+}
+function renderSettings(){
+  $('settings').innerHTML=settingsRows()+`<p class="note">Best scores are saved in this browser, per mode, note set and time.</p><button class="go done" id="done">Done</button>`;
 }
 
 function renderAll(){
@@ -543,7 +553,7 @@ $('iscrim').addEventListener('click',e=>{
 });
 $('games').addEventListener('click',e=>{const b=e.target.closest('.gm');if(b)openGame(b.dataset.m)});
 $('bar').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='close')closeGame();if(id==='gear')$('scrim').hidden=false});
-$('ov').addEventListener('click',e=>{if(e.target.closest('#start'))start()});
+$('ov').addEventListener('click',e=>{if(e.target.closest('#start')){start();return}const b=e.target.closest('button[data-g]');if(b)onSet(b)});
 $('board').addEventListener('click',e=>{const c=e.target.closest('.c');if(c)tapCell(+c.dataset.s,+c.dataset.f)});
 $('status').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   if(id==='all'){st.showAll=!st.showAll;renderAll()}
@@ -554,20 +564,22 @@ $('ctrl').addEventListener('click',e=>{
 });
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim'||e.target.id==='done')$('scrim').hidden=true});
 function tapNote(n){const i=st.sel.indexOf(n);i<0?st.sel.push(n):st.sel.splice(i,1);save();renderAll()}
-$('settings').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const g=b.dataset.g,v=b.dataset.v;
+$('settings').addEventListener('click',e=>{const b=e.target.closest('button');if(b)onSet(b)});
+function onSet(b){
+  const g=b.dataset.g,v=b.dataset.v;if(!g)return;
   if(g==='str'){const s=+v;if(st.strings[s]&&activeS().length===1)return;st.strings[s]=st.strings[s]?0:1}
   if(g==='pool')st.pool=v;
   if(g==='dur')st.dur=+v;
   if(g==='bpm')st.bpm=+v;
   if(g==='cbpm')st.cbpm=+v;
+  if(g==='bpmd'){const k=st.mode==='climb'?'cbpm':'bpm';st[k]=Math.max(40,Math.min(200,st[k]+ +v))}
   if(g==='flat')st.flat=v==='true';
-  if(g==='snd'){st.sound=v==='true';save();renderSettings();return}
+  if(g==='snd'){st.sound=v==='true';save();renderAll();return}
   if(g==='test'){const k=st.sound;st.sound=true;playNote(1,5);st.sound=k;return}
   if(g!=='flat'&&st.run){st.run=false;clearInterval(timer);clearInterval(metro);st.last=null}
   if(g!=='flat'){st.reveal=false;st.found=new Set();st.q=null}
   save();renderAll();
-});
+}
 
 const ro=new ResizeObserver(()=>{const v=$('wrap').clientWidth<680;if($('game').hidden)return;if(v!==st.vert){st.vert=v;renderBoard();renderStatus()}});
 ro.observe($('wrap'));
