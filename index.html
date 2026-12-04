@@ -301,8 +301,8 @@ function renderBar(){
 function renderOv(){
   const ov=$('ov'),h=hist[keyOf()]||[],b=best[keyOf()]||0;
   const head=st.last?`<div class="score">${st.last.score} pts</div>${st.last.level?`<div class="lbl">Reached level ${st.last.level} · ${st.last.bpm} BPM</div>`:''}<div class="lbl">${st.last.acc}% accuracy · ${st.last.isBest?'<span class="new">new best!</span>':'best '+st.last.best}</div>`
-    :`<div class="lbl">${{find:'Tap every spot of the note',string:'One tap per note · 10 in a row = +10',tempo:`${st.bpm} BPM · pick the note before the next beat 1`,climb:`Start at ${st.cbpm} BPM · 5 lives · 2 in a row = +1 life · +5 BPM every 10 notes`,name:'Name the glowing spot'}[st.mode]}</div>${b?`<div class="lbl">best ${b}</div>`:''}`;
-  ov.innerHTML=`<div class="menu"><div class="mhead">${head}${h.length?`<div class="lbl" style="color:var(--mute)">recent ${h.slice(-6).join(' · ')}</div>`:''}</div><div class="mset">${settingsRows()}</div><button class="go" id="start">${st.last?'Play again':'Start'}</button></div>`;
+    :'';
+  ov.innerHTML=`<div class="menu">${st.last?`<div class="mhead">${head}${h.length?`<div class="lbl" style="color:var(--mute)">recent ${h.slice(-6).join(' · ')}</div>`:''}</div>`:''}<div class="mset">${settingsRows()}</div><button class="go" id="start">${st.last?'Play again':'Start'}</button></div>`;
   ov.hidden=false;
 }
 function renderStatus(){
