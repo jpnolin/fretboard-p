@@ -130,6 +130,14 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .notes button.right{background:var(--ok);color:#04230f;border-color:var(--ok)}
 .notes button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
 .notes button:disabled{opacity:.45;cursor:default}
+.rot{display:none}
+@media (orientation:portrait) and (pointer:coarse){
+  body.ingame .rot{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);text-align:center;padding:24px}
+}
+.rot b{font:700 34px/1.05 "Barlow Condensed",sans-serif}.rot span{color:var(--mute)}
+.rot .ph{transform-origin:60px 54px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.rot .ph{animation:none;transform:rotate(-90deg)}}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
 .scrim[hidden]{display:none}
 .settings{width:100%;max-width:560px;max-height:90dvh;overflow:auto;display:grid;gap:12px;background:var(--card);border-radius:16px 16px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
@@ -156,6 +164,10 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
   <div id="wrap"><div id="side" hidden></div><div class="board" id="board"></div><div class="ov" id="ov" hidden></div></div>
   <section id="ctrl"></section>
 </main>
+</div>
+<div class="rot" id="rot" aria-live="polite">
+  <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><g class="ph"><rect x="38" y="14" width="44" height="80" rx="9" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="60" cy="84" r="3.5" fill="currentColor"/></g><path d="M22 64a40 40 0 0 0 26 34" fill="none" stroke="var(--cy)" stroke-width="5" stroke-linecap="round"/><path d="M40 100l9-2-3-9" fill="none" stroke="var(--cy)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <b>Turn your phone</b><span>This game is played in landscape</span>
 </div>
 <div class="scrim" id="iscrim" hidden><section class="settings" id="imenu"></section></div>
 <div class="scrim" id="scrim" hidden><section class="settings" id="settings"></section></div>
@@ -515,13 +527,13 @@ function answer(n,btn){
 function resetGame(){st.run=false;clearInterval(timer);clearInterval(metro);try{audio.pause()}catch(e){}st.last=null;st.reveal=false;st.q=null;st.found=new Set();st.flash={};st.ts=-1}
 function openGame(m){
   st.mode=m;resetGame();save();
-  $('home').hidden=true;$('game').hidden=false;
+  $('home').hidden=true;$('game').hidden=false;document.body.classList.add('ingame');
   st.vert=$('wrap').clientWidth<680;renderBoard();renderAll();
 }
 function closeGame(){
   if(st.run&&st.hits+st.miss>0)finish();
   resetGame();$('scrim').hidden=true;
-  $('game').hidden=true;$('home').hidden=false;renderHome();
+  $('game').hidden=true;$('home').hidden=false;document.body.classList.remove('ingame');renderHome();
 }
 $('instbtn').addEventListener('click',()=>{renderInst();$('iscrim').hidden=false});
 $('iscrim').addEventListener('click',e=>{
