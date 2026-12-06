@@ -201,10 +201,10 @@ const st={inst:'b5',mode:'explore',flat:false,strings:[1,1,1,1,1],pool:'all',dur
   run:false,score:0,hits:0,miss:0,end:0,target:-1,found:new Set(),need:0,q:null,flash:{},lock:false,rand:[],last:null,reveal:false,vert:null};
 let saved={};
 try{saved=JSON.parse(localStorage.getItem('bassfb')||'{}')}catch(e){}
-st.sound=true;st.bpm=60;st.cbpm=null;
-for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm'])if(saved[k]!==undefined)st[k]=saved[k];
+st.sound=true;st.bpm=60;st.cbpm=null;st.snotes=40;
+for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm','snotes'])if(saved[k]!==undefined)st[k]=saved[k];
 const best=saved.best||{},hist=saved.hist||{};
-const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,inst:st.inst,best,hist}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,inst:st.inst,best,hist}))}catch(e){}};
 const nm=n=>(st.flat?FL:SH)[n];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 setInst(st.inst);if(st.strings.length!==NS)st.strings=Array(NS).fill(1);
@@ -252,7 +252,8 @@ function view(s,f){
 function isVert(){const w=$('wrap');return w.clientWidth<520||window.innerWidth<window.innerHeight}
 function isFind(){return st.mode==='find'||isStr()}
 function isStr(){return st.mode==='string'||isMetro()}
-function isMetro(){return st.mode==='tempo'||st.mode==='climb'}
+function isMetro(){return st.mode==='tempo'||st.mode==='climb'||st.mode==='shred'}
+function BPN(){return st.mode==='shred'?2:4}
 function paint(){
   for(let s=0;s<NS;s++){
     const lit=isStr()&&st.ts===s&&(st.run||st.reveal);
@@ -268,15 +269,16 @@ function paint(){
 function timeLeft(){return st.dur?Math.max(0,(st.end-performance.now())/1000):null}
 function fmt(t){return t===null?'∞':Math.ceil(t)+'s'}
 
-const G=[['explore','Explore','See where every note sits'],['find','Find all','Tap every spot of a note'],['string','String','One string, one note, one tap'],['tempo','Tempo','String game on a metronome'],['climb','Level up','Tempo until you lose · speeds up every 10'],['name','Name it','Name the glowing spot']];
+const G=[['explore','Explore','See where every note sits'],['find','Find all','Tap every spot of a note'],['string','String','One string, one note, one tap'],['tempo','Tempo','String game on a metronome'],['shred','Shred','A note every 2 beats · fixed number of notes'],['climb','Level up','Tempo until you lose · speeds up every 10'],['name','Name it','Name the glowing spot']];
 const NAMES=Object.fromEntries(G.map(g=>[g[0],g[1]]));
 if(st.cbpm==null)st.cbpm=st.bpm;
 const ipre=()=>st.inst==='b5'?'':st.inst+':';
-const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
+const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:m==='shred'?`shred-${st.pool}-${st.snotes}-${st.bpm}`:`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
 const keyOf=()=>keyFor(st.mode);
 function keyLabel(k){
   const p=k.split('-'),P={all:'All 12',nat:'Naturals',rand:'Random'};
   if(p[0]==='climb')return`start ${p[1]} BPM`;
+  if(p[0]==='shred')return`${P[p[1]]} · ${p[2]} notes · ${p[3]} BPM`;
   return[P[p[1]],+p[2]?p[2]+'s':'no timer',p[3]?p[3]+' BPM':''].filter(Boolean).join(' · ');
 }
 function topBest(m){
@@ -295,7 +297,7 @@ function renderBar(){
   const bar=$('bar');
   if(st.run){
     const b=best[keyOf()]||0,beat=st.score>b&&st.score>0,pct=beat?100:b?st.score/b*100:0;
-    bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
+    bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.mode==='shred'?`<div class="num tm"><span id="t">${st.snotes}</span><small>left</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
   }else bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="title">${NAMES[st.mode]}</div>${st.mode==='explore'?'<button class="gear" id="gear" aria-label="Settings">⚙</button>':''}`;
 }
 function renderOv(){
@@ -325,7 +327,7 @@ function renderStatus(){
     el.innerHTML=`<div class="prompt"><b class="lvup">Level ${st.level}</b><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.curBpm} BPM · get ready</span></div>`;
   }else if(isStr()){
     const beats=isMetro()?`<span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span>`:'';
-    el.innerHTML=`<div class="prompt">${side?'':`<b class="big">${nm(st.target)}</b>`}${beats}<span class="prog">${side?'':`on ${SN[st.ts]} · `}${st.mode==='climb'?`Lv ${st.level} · ${st.curBpm} BPM · ${st.lvlHits}/10`:`streak ${st.streak%10}/10`}</span>${st.bonus?'<span class="res new">+10</span>':''}${poolHtml}</div>`;
+    el.innerHTML=`<div class="prompt">${side?'':`<b class="big">${nm(st.target)}</b>`}${beats}<span class="prog">${side?'':`on ${SN[st.ts]} · `}${st.mode==='climb'?`Lv ${st.level} · ${st.curBpm} BPM · ${st.lvlHits}/10`:st.mode==='shred'?`streak ${st.streak}`:`streak ${st.streak%10}/10`}</span>${st.bonus?'<span class="res new">+10</span>':''}${poolHtml}</div>`;
   }else{
     el.innerHTML=`<div class="prompt"><b class="big">?</b><span class="prog">${SN[st.q.s]} · ${st.q.f}</span>${poolHtml}</div>`;
   }
@@ -345,7 +347,8 @@ function settingsRows(){
   let h='';
   if(st.mode!=='explore'&&st.mode!=='climb'){
     h+=`<div class="set"><span>Notes</span>${chips('pool',[['all','All 12'],['nat','Naturals'],['rand','Random']],st.pool)}</div>`;
-    h+=`<div class="set"><span>Time</span>${chips('dur',[[30,'30s'],[60,'60s'],[90,'90s'],[0,'∞']],st.dur)}</div>`;
+    if(st.mode==='shred')h+=`<div class="set"><span>Count</span>${chips('snotes',[[20,'20'],[40,'40'],[60,'60'],[100,'100']],st.snotes)}</div>`;
+    else h+=`<div class="set"><span>Time</span>${chips('dur',[[30,'30s'],[60,'60s'],[90,'90s'],[0,'∞']],st.dur)}</div>`;
   }
   if(st.mode!=='climb')h+=`<div class="set"><span>Strings</span>${SN.map((n,s)=>`<button class="chip" data-g="str" data-v="${s}" aria-pressed="${!!st.strings[s]}">${n}</button>`).join('')}</div>`;
   if(isMetro())h+=`<div class="set"><span>${st.mode==='climb'?'Start tempo':'Tempo'}</span><button class="chip" data-g="bpmd" data-v="-5" aria-label="Slower">−</button><b class="bpmv">${st.mode==='climb'?st.cbpm:st.bpm} <small>BPM</small></b><button class="chip" data-g="bpmd" data-v="5" aria-label="Faster">+</button></div>`;
@@ -387,12 +390,12 @@ function toWav(d){
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
 }
 function wavFor(m){return wavs[m]||(wavs[m]=toWav(synth(m)))}
-function sessionWav(seq,bpm,note){
-  const beat=Math.round(SR*60/bpm),mlen=beat*4,n=mlen*seq.length,d=new Float32Array(n),cache={};
+function sessionWav(seq,bpm,note,bpn=4){
+  const beat=Math.round(SR*60/bpm),mlen=beat*bpn,n=mlen*seq.length,d=new Float32Array(n),cache={};
   seq.forEach((q,k)=>{
     const o=k*mlen;
     if(note&&!q.count){const m=OPEN_MIDI[q.ts]+(q.target-OPEN[q.ts]+12)%12,x=cache[m]||(cache[m]=synth(m));for(let i=0;i<Math.min(mlen,x.length);i++)d[o+i]+=x[i]*.75}
-    for(let b=0;b<4;b++){const fq=b?1400:2100,amp=b?.45:.75;
+    for(let b=0;b<bpn;b++){const acc=(k*bpn+b)%4===0,fq=acc?2100:1400,amp=acc?.75:.45;
       for(let i=0;i<SR*.04;i++){const t=i/SR;d[o+b*beat+i]+=amp*Math.sin(2*Math.PI*fq*t)*Math.exp(-t/.007)}}
   });
   for(let i=0;i<n;i++)d[i]=Math.max(-1,Math.min(1,d[i]));
@@ -401,7 +404,7 @@ function sessionWav(seq,bpm,note){
 let metro=null,sessUrl=null;
 function startTempo(){
   st.curBpm=st.bpm;
-  const mMs=240000/st.bpm,count=st.dur?Math.max(1,Math.round(st.dur*1000/mMs)):32,seq=[];
+  const mMs=240000/st.bpm,count=st.mode==='shred'?st.snotes:st.dur?Math.max(1,Math.round(st.dur*1000/mMs)):32,seq=[];
   for(let k=0;k<count;k++){nextFind();seq.push({target:st.target,ts:st.ts})}
   playSeq(seq);
 }
@@ -416,7 +419,7 @@ function playSeq(seq){
   st.noAudio=false;st.anchor=null;st.clock0=performance.now();
   try{
     if(sessUrl)URL.revokeObjectURL(sessUrl);
-    sessUrl=sessionWav(seq,st.curBpm,st.sound);
+    sessUrl=sessionWav(seq,st.curBpm,st.sound,BPN());
     audio.pause();audio.src=sessUrl;audio.currentTime=0;
     const pr=audio.play();if(pr)pr.catch(()=>{st.noAudio=true;st.clock0=performance.now()});
   }catch(e){st.noAudio=true}
@@ -430,7 +433,7 @@ function tempoPos(){
       if(st.anchor===null||Math.abs(now-st.anchor-a)>60)st.anchor=now-a;
       return now-st.anchor;
     }
-    if(st.anchor!==null)return audio.ended?st.seq.length*240000/st.curBpm:now-st.anchor;
+    if(st.anchor!==null)return audio.ended?st.seq.length*60000*BPN()/st.curBpm:now-st.anchor;
     if(now-st.clock0<1500)return 0;
     st.noAudio=true;st.clock0=now;
   }
@@ -440,15 +443,15 @@ function dots(){document.querySelectorAll('.beats i').forEach((e,i)=>e.classList
 function judge(){
   const s=st.ts,f=st.pickF,ok=f!=null&&noteAt(s,f)===st.target;
   const climb=st.mode==='climb';
-  if(ok){st.hits++;st.streak++;st.score+=climb?st.level:1;if(climb){st.lvlHits++;if(st.streak%2===0)st.lives=Math.min(5,st.lives+1)}if(st.streak%10===0){st.score+=10;st.bonus=true;setTimeout(()=>{st.bonus=false;if(st.run)renderStatus()},1400)}flash(s+'-'+f,'ok',500)}
+  if(ok){st.hits++;st.streak++;st.score+=climb?st.level:1;if(climb){st.lvlHits++;if(st.streak%2===0)st.lives=Math.min(5,st.lives+1)}if(st.mode!=='shred'&&st.streak%10===0){st.score+=10;st.bonus=true;setTimeout(()=>{st.bonus=false;if(st.run)renderStatus()},1400)}flash(s+'-'+f,'ok',500)}
   else{st.miss++;st.streak=0;if(climb)st.lives--;if(f!=null)flash(s+'-'+f,'bad',700);for(let g=0;g<=12;g++)if(noteAt(s,g)===st.target&&g!==f)flash(s+'-'+g,'miss',700)}
 }
 function runMetro(){
   clearInterval(metro);
   metro=setInterval(()=>{
     if(!st.run||!isMetro()){clearInterval(metro);return}
-    const mMs=240000/st.curBpm,pos=tempoPos(),mi=Math.floor(pos/mMs),b=Math.floor((pos%mMs)/(mMs/4));
-    const tl=$('t');if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
+    const bMs=60000/st.curBpm,mMs=bMs*BPN(),pos=tempoPos(),mi=Math.floor(pos/mMs),b=Math.floor(pos/bMs)%4;
+    const tl=$('t');if(tl&&st.mode==='shred')tl.textContent=Math.max(0,st.seq.length-Math.max(0,mi));else if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
     if(mi!==st.mi){
       if(st.mi>=0&&!st.seq[st.mi].count){
         judge();
@@ -472,7 +475,7 @@ function start(){
   if(st.pool==='rand'){const all=[...Array(12).keys()].sort(()=>Math.random()-.5);st.rand=all.slice(0,3+Math.floor(Math.random()*3)).sort((a,b)=>a-b)}
   Object.assign(st,{run:true,score:0,hits:0,miss:0,end:performance.now()+st.dur*1000,target:-1,q:null,flash:{},lock:false,reveal:false,last:null,streak:0,bonus:false});
   st.ts=-1;st.pickF=null;st.beat=0;isFind()?nextFind():nextName();
-  if(st.mode==='tempo'){startTempo();renderAll();return}
+  if(st.mode==='tempo'||st.mode==='shred'){startTempo();renderAll();return}
   if(st.mode==='climb'){Object.assign(st,{level:1,lives:5,lvlHits:0});startLevel();renderAll();return}
   renderAll();tick();
 }
@@ -577,6 +580,7 @@ function onSet(b){
   if(g==='str'){const s=+v;if(st.strings[s]&&activeS().length===1)return;st.strings[s]=st.strings[s]?0:1}
   if(g==='pool')st.pool=v;
   if(g==='dur')st.dur=+v;
+  if(g==='snotes')st.snotes=+v;
   if(g==='bpm')st.bpm=+v;
   if(g==='cbpm')st.cbpm=+v;
   if(g==='bpmd'){const k=st.mode==='climb'?'cbpm':'bpm';st[k]=Math.max(40,Math.min(200,st[k]+ +v))}
