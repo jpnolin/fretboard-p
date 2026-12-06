@@ -124,6 +124,9 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .beats i{width:15px;height:15px;border-radius:50%;border:2px solid var(--mute)}
 .beats i.on{background:var(--cy);border-color:var(--cy)}
 .beats i.one{border-width:3px}
+.c.oz{filter:brightness(.35) saturate(.5)}
+.menu .set.wide{grid-column:1/-1}
+@media(max-height:400px){.menu .chip{min-height:34px}.menu .go{min-height:44px}.menu .mset{gap:4px 24px}.menu{gap:6px;padding:2px 8px}.ov{padding:4px}}
 .c.inl::after{content:"";position:absolute;z-index:0;width:14px;height:14px;border-radius:50%;background:var(--ivory);opacity:.85}
 .c.off::before{opacity:.25}.c.off{cursor:default}
 .d{position:relative;z-index:2;height:min(32px,88%);aspect-ratio:1;max-width:84%;border-radius:50%;display:grid;place-items:center;font:700 15px/1 "Barlow Condensed",sans-serif;transform:scale(0);transition:transform .14s}
@@ -201,10 +204,10 @@ const st={inst:'b5',mode:'explore',flat:false,strings:[1,1,1,1,1],pool:'all',dur
   run:false,score:0,hits:0,miss:0,end:0,target:-1,found:new Set(),need:0,q:null,flash:{},lock:false,rand:[],last:null,reveal:false,vert:null};
 let saved={};
 try{saved=JSON.parse(localStorage.getItem('bassfb')||'{}')}catch(e){}
-st.sound=true;st.bpm=60;st.cbpm=null;st.snotes=40;
-for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm','snotes'])if(saved[k]!==undefined)st[k]=saved[k];
+st.sound=true;st.bpm=60;st.cbpm=null;st.snotes=40;st.zone='all';st.zoneCur=null;
+for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm','snotes','zone'])if(saved[k]!==undefined)st[k]=saved[k];
 const best=saved.best||{},hist=saved.hist||{};
-const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,inst:st.inst,best,hist}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,zone:st.zone,inst:st.inst,best,hist}))}catch(e){}};
 const nm=n=>(st.flat?FL:SH)[n];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 setInst(st.inst);if(st.strings.length!==NS)st.strings=Array(NS).fill(1);
@@ -261,7 +264,7 @@ function paint(){
     for(let f=0;f<=12;f++){
     const el=$(`c${s}-${f}`);if(!el)continue;
     const[cl,t]=view(s,f);
-    el.className=el.className.replace(/ (hit|ghost|ok|bad|miss|q|ans|off|lit|pk)\b/g,'')+(cl?' '+cl:'')+(strOn(s)?'':' off')+(lit?' lit':'');
+    el.className=el.className.replace(/ (hit|ghost|ok|bad|miss|q|ans|off|lit|pk|oz)\b/g,'')+(cl?' '+cl:'')+(strOn(s)?'':' off')+(lit?' lit':'')+(st.run&&st.mode==='shred'&&st.zoneCur!=null&&(f<st.zoneCur||f>st.zoneCur+3)?' oz':'');
     el.firstChild.textContent=t;
   }}
 }
@@ -273,12 +276,12 @@ const G=[['explore','Explore','See where every note sits'],['find','Find all','T
 const NAMES=Object.fromEntries(G.map(g=>[g[0],g[1]]));
 if(st.cbpm==null)st.cbpm=st.bpm;
 const ipre=()=>st.inst==='b5'?'':st.inst+':';
-const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:m==='shred'?`shred-${st.pool}-${st.snotes}-${st.bpm}`:`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
+const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:m==='shred'?`shred-${st.pool}-${st.snotes}-${st.bpm}`+(st.zone==='all'?'':`-z${st.zone}`):`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
 const keyOf=()=>keyFor(st.mode);
 function keyLabel(k){
   const p=k.split('-'),P={all:'All 12',nat:'Naturals',rand:'Random'};
   if(p[0]==='climb')return`start ${p[1]} BPM`;
-  if(p[0]==='shred')return`${P[p[1]]} · ${p[2]} notes · ${p[3]} BPM`;
+  if(p[0]==='shred'){const z=p[4]?p[4].slice(1):'';return`${P[p[1]]} · ${p[2]} notes · ${p[3]} BPM`+(z?` · ${z==='rand'?'random zone':`frets ${z}–${+z+3}`}`:'')}
   return[P[p[1]],+p[2]?p[2]+'s':'no timer',p[3]?p[3]+' BPM':''].filter(Boolean).join(' · ');
 }
 function topBest(m){
@@ -347,6 +350,7 @@ function settingsRows(){
   let h='';
   if(st.mode!=='explore'&&st.mode!=='climb'){
     h+=`<div class="set"><span>Notes</span>${chips('pool',[['all','All 12'],['nat','Naturals'],['rand','Random']],st.pool)}</div>`;
+    if(st.mode==='shred')h+=`<div class="set wide"><span>Zone</span>${chips('zone',[['all','All'],[0,'0–3'],[3,'3–6'],[5,'5–8'],[7,'7–10'],[9,'9–12'],['rand','Random']],st.zone)}</div>`;
     if(st.mode==='shred')h+=`<div class="set"><span>Count</span>${chips('snotes',[[20,'20'],[40,'40'],[60,'60'],[100,'100']],st.snotes)}</div>`;
     else h+=`<div class="set"><span>Time</span>${chips('dur',[[30,'30s'],[60,'60s'],[90,'90s'],[0,'∞']],st.dur)}</div>`;
   }
@@ -405,9 +409,18 @@ let metro=null,sessUrl=null;
 function startTempo(){
   st.curBpm=st.bpm;
   const mMs=240000/st.bpm,count=st.mode==='shred'?st.snotes:st.dur?Math.max(1,Math.round(st.dur*1000/mMs)):32,seq=[];
-  for(let k=0;k<count;k++){nextFind();seq.push({target:st.target,ts:st.ts})}
+  st.zoneCur=null;
+  if(st.mode==='shred'&&st.zone!=='all'){
+    const z=st.zone==='rand'?pick(ZONES):st.zone;st.zoneCur=z;
+    const pn=poolNotes(),ss=activeS();let ps=-1,pt=-1;
+    for(let k=0;k<count;k++){
+      const c=[];for(const s of ss)for(let f=z;f<=z+3;f++){const n=noteAt(s,f);if(pn.includes(n)&&!(s===ps&&n===pt))c.push({s,n})}
+      const q=c.length?pick(c):{s:pick(ss),n:pick(pn)};ps=q.s;pt=q.n;seq.push({target:q.n,ts:q.s});
+    }
+  }else for(let k=0;k<count;k++){nextFind();seq.push({target:st.target,ts:st.ts})}
   playSeq(seq);
 }
+const ZONES=[0,3,5,7,9];
 function startLevel(){
   st.curBpm=st.cbpm+5*(st.level-1);st.lvlHits=0;
   const seq=[{count:true,target:-1,ts:-1}];
@@ -581,6 +594,7 @@ function onSet(b){
   if(g==='pool')st.pool=v;
   if(g==='dur')st.dur=+v;
   if(g==='snotes')st.snotes=+v;
+  if(g==='zone')st.zone=v==='all'||v==='rand'?v:+v;
   if(g==='bpm')st.bpm=+v;
   if(g==='cbpm')st.cbpm=+v;
   if(g==='bpmd'){const k=st.mode==='climb'?'cbpm':'bpm';st[k]=Math.max(40,Math.min(200,st[k]+ +v))}
