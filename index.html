@@ -133,7 +133,7 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .hit .d,.ghost .d,.ok .d,.bad .d,.q .d,.ans .d,.miss .d{transform:scale(1)}
 .hit .d{background:var(--nc);color:var(--nt)}
 .ghost .d{background:rgba(239,230,210,.16);color:var(--ivory)}
-.ok .d{background:var(--ok);color:#04230f}
+.ok .d{background:var(--nc);color:var(--nt);box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 12px var(--nc)}
 .bad .d{background:#2b2f36;color:#fff;box-shadow:0 0 0 3px var(--bad)}
 .miss .d{background:var(--nc);color:var(--nt);border:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--nc) 40%,transparent),0 0 16px var(--nc);animation:pop .32s ease-out}
 @keyframes pop{0%{transform:scale(.4)}65%{transform:scale(1.2)}100%{transform:scale(1)}}
