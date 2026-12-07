@@ -135,7 +135,9 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .ghost .d{background:rgba(239,230,210,.16);color:var(--ivory)}
 .ok .d{background:var(--ok);color:#04230f}
 .bad .d{background:var(--bad);color:#fff}
-.miss .d{background:transparent;border:2px dashed var(--cy);color:var(--cy)}
+.miss .d{background:#ffb020;color:#2a1600;border:0;box-shadow:0 0 0 3px rgba(255,176,32,.35),0 0 16px rgba(255,176,32,.85);animation:pop .32s ease-out}
+@keyframes pop{0%{transform:scale(.4)}65%{transform:scale(1.2)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.miss .d{animation:none}}
 .q .d,.ans .d{background:var(--cy);color:#06222b;box-shadow:0 0 0 0 rgba(37,198,234,.7);animation:pulse 1.2s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(37,198,234,0)}100%{box-shadow:0 0 0 0 rgba(37,198,234,0)}}
 .edge{border-radius:10px;overflow:hidden}
