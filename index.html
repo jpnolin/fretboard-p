@@ -124,7 +124,8 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .beats i{width:15px;height:15px;border-radius:50%;border:2px solid var(--mute)}
 .beats i.on{background:var(--cy);border-color:var(--cy)}
 .beats i.one{border-width:3px}
-.c.oz{filter:brightness(.82) saturate(.85)}
+.c.oz{filter:brightness(.72) saturate(.8)}
+.h .c.zl{box-shadow:inset 3px 0 0 rgba(37,198,234,.55)}.h .c.zr{box-shadow:inset -3px 0 0 rgba(37,198,234,.55)}
 .menu .set.wide{grid-column:1/-1}
 @media(max-height:400px){.menu .chip{min-height:34px}.menu .go{min-height:44px}.menu .mset{gap:4px 24px}.menu{gap:6px;padding:2px 8px}.ov{padding:4px}}
 .c.inl::after{content:"";position:absolute;z-index:0;width:14px;height:14px;border-radius:50%;background:var(--ivory);opacity:.85}
@@ -268,7 +269,7 @@ function paint(){
     for(let f=0;f<=12;f++){
     const el=$(`c${s}-${f}`);if(!el)continue;
     const[cl,t]=view(s,f);
-    el.className=el.className.replace(/ (hit|ghost|ok|bad|miss|q|ans|off|lit|pk|oz)\b/g,'')+(cl?' '+cl:'')+(strOn(s)?'':' off')+(lit?' lit':'')+(st.run&&st.mode==='shred'&&st.zoneCur!=null&&(f<st.zoneCur||f>st.zoneCur+3)?' oz':'');
+    el.className=el.className.replace(/ (hit|ghost|ok|bad|miss|q|ans|off|lit|pk|oz|zl|zr)\b/g,'')+(cl?' '+cl:'')+(strOn(s)?'':' off')+(lit?' lit':'')+(st.run&&st.mode==='shred'&&st.zoneCur!=null&&(f<st.zoneCur||f>st.zoneCur+3)?' oz':'')+(st.run&&st.mode==='shred'&&st.zoneCur!=null?(f===st.zoneCur?' zl':f===st.zoneCur+3?' zr':''):'');
     el.firstChild.textContent=t;
     const nn=noteAt(s,f);el.style.setProperty('--nc',NC[nn]);el.style.setProperty('--nt',NT[nn]);
   }}
