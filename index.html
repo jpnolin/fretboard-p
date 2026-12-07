@@ -313,7 +313,7 @@ function renderOv(){
 function renderStatus(){
   renderBar();
   const sd=$('side'),side=st.vert===false&&isStr()&&st.run;
-  sd.hidden=!side;if(side)sd.innerHTML=st.ts<0?`<b class="lvup">Lv ${st.level}</b><span>${st.curBpm} BPM</span>`:`<b>${nm(st.target)}</b><span>on ${SN[st.ts]}</span>`;
+  sd.hidden=!side;if(side)sd.innerHTML=st.ts<0?(st.mode==='shred'?(st.round?`<b class="lvup">${st.round.score}</b><span>${st.round.isBest?'new best!':'best '+st.round.best}</span>`:`<b class="lvup">Go</b><span>${st.curBpm} BPM</span>`):`<b class="lvup">Lv ${st.level}</b><span>${st.curBpm} BPM</span>`):`<b>${nm(st.target)}</b><span>on ${SN[st.ts]}</span>`;
   const el=$('status');el.hidden=false;
   if(st.mode==='explore'){
     $('ov').hidden=true;
@@ -327,7 +327,8 @@ function renderStatus(){
   if(st.mode==='find'){
     el.innerHTML=`<div class="prompt"><b class="big">${nm(st.target)}</b><span class="prog">${st.found.size}/${st.need}</span>${poolHtml}</div>`;
   }else if(isStr()&&st.ts<0){
-    el.innerHTML=`<div class="prompt"><b class="lvup">Level ${st.level}</b><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.curBpm} BPM · get ready</span></div>`;
+    if(st.mode==='shred'){el.innerHTML=`<div class="prompt"><span class="res">${st.round?`Score ${st.round.score} · ${st.round.isBest?'<span class="new">new best!</span>':'best '+st.round.best}`:'Get ready'}</span><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.round?'next round':`${st.curBpm} BPM`}</span></div>`;}
+    else el.innerHTML=`<div class="prompt"><b class="lvup">Level ${st.level}</b><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.curBpm} BPM · get ready</span></div>`;
   }else if(isStr()){
     const beats=isMetro()?`<span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span>`:'';
     el.innerHTML=`<div class="prompt">${side?'':`<b class="big">${nm(st.target)}</b>`}${beats}<span class="prog">${side?'':`on ${SN[st.ts]} · `}${st.mode==='climb'?`Lv ${st.level} · ${st.curBpm} BPM · ${st.lvlHits}/10`:st.mode==='shred'?`streak ${st.streak}`:`streak ${st.streak%10}/10`}</span>${st.bonus?'<span class="res new">+10</span>':''}${poolHtml}</div>`;
@@ -418,6 +419,7 @@ function startTempo(){
       const q=c.length?pick(c):{s:pick(ss),n:pick(pn)};ps=q.s;pt=q.n;seq.push({target:q.n,ts:q.s});
     }
   }else for(let k=0;k<count;k++){nextFind();seq.push({target:st.target,ts:st.ts})}
+  if(st.mode==='shred')seq.unshift({count:true,target:-1,ts:-1},{count:true,target:-1,ts:-1});
   playSeq(seq);
 }
 const ZONES=[0,3,5,7,9];
@@ -464,7 +466,7 @@ function runMetro(){
   metro=setInterval(()=>{
     if(!st.run||!isMetro()){clearInterval(metro);return}
     const bMs=60000/st.curBpm,mMs=bMs*BPN(),pos=tempoPos(),mi=Math.floor(pos/mMs),b=Math.floor(pos/bMs)%4;
-    const tl=$('t');if(tl&&st.mode==='shred')tl.textContent=Math.max(0,st.seq.length-Math.max(0,mi));else if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
+    const tl=$('t');if(tl&&st.mode==='shred')tl.textContent=Math.max(0,st.seq.length-Math.max(2,mi));else if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
     if(mi!==st.mi){
       if(st.mi>=0&&!st.seq[st.mi].count){
         judge();
@@ -473,7 +475,7 @@ function runMetro(){
           if(st.lvlHits>=10){st.level++;st.lives=Math.min(5,st.lives+1);startLevel();renderStatus();paint();return}
         }
       }
-      if(mi>=st.seq.length){if(st.mode==='climb'){startLevel();renderStatus();paint();return}finish();return}
+      if(mi>=st.seq.length){if(st.mode==='climb'){startLevel();renderStatus();paint();return}if(st.mode==='shred'){roundDone();return}finish();return}
       st.mi=mi;st.target=st.seq[mi].target;st.ts=st.seq[mi].ts;st.pickF=null;st.beat=b;renderStatus();paint();return;
     }
     if(b!==st.beat){st.beat=b;dots()}
@@ -486,11 +488,20 @@ function playNote(s,f){
 function start(){
   if(st.mode==='string'&&st.sound)ensureAudio();
   if(st.pool==='rand'){const all=[...Array(12).keys()].sort(()=>Math.random()-.5);st.rand=all.slice(0,3+Math.floor(Math.random()*3)).sort((a,b)=>a-b)}
+  st.round=null;
   Object.assign(st,{run:true,score:0,hits:0,miss:0,end:performance.now()+st.dur*1000,target:-1,q:null,flash:{},lock:false,reveal:false,last:null,streak:0,bonus:false});
   st.ts=-1;st.pickF=null;st.beat=0;isFind()?nextFind():nextName();
   if(st.mode==='tempo'||st.mode==='shred'){startTempo();renderAll();return}
   if(st.mode==='climb'){Object.assign(st,{level:1,lives:5,lvlHits:0});startLevel();renderAll();return}
   renderAll();tick();
+}
+function roundDone(){
+  const key=keyOf(),prev=best[key]||0,isBest=st.score>prev&&st.score>0;
+  if(isBest)best[key]=st.score;
+  (hist[key]=hist[key]||[]).push(st.score);hist[key]=hist[key].slice(-8);save();
+  st.round={score:st.score,best:Math.max(prev,st.score),isBest};
+  Object.assign(st,{score:0,hits:0,miss:0,streak:0,flash:{}});
+  startTempo();renderStatus();paint();
 }
 function finish(){
   if(!st.run)return;
@@ -564,7 +575,7 @@ function openGame(m){
   st.vert=isVert();renderBoard();renderAll();
 }
 function closeGame(){
-  if(st.run&&st.hits+st.miss>0)finish();
+  if(st.run&&st.hits+st.miss>0&&st.mode!=='shred')finish();
   resetGame();$('scrim').hidden=true;
   $('game').hidden=true;$('home').hidden=false;document.body.classList.remove('ingame');renderHome();
 }
