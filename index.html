@@ -306,7 +306,7 @@ function renderBar(){
   const bar=$('bar');
   if(st.run){
     const b=best[keyOf()]||0,beat=st.score>b&&st.score>0,pct=beat?100:b?st.score/b*100:0;
-    if(st.mode==='shred'&&st.inReview){bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar"><div class="pfill" style="width:${st.revTotal?st.revFixed/st.revTotal*100:0}%"></div><b class="pscore">${st.revFixed}/${st.revTotal}</b><span class="pbest">review · fixed</span></div>`;return}
+    if(st.mode==='shred'&&st.inReview){bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar"><div class="pfill" style="width:${st.revTotal?st.revFixed/st.revTotal*100:0}%"></div><b class="pscore">${st.revFixed}/${st.revTotal}</b><span class="pbest">review · ${st.revTotal-st.revFixed} to go</span></div>`;return}
     bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.mode==='shred'?`<div class="num tm"><span id="t">${st.snotes}</span><small>left</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
   }else bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="title">${NAMES[st.mode]}</div>${st.mode==='explore'?'<button class="gear" id="gear" aria-label="Settings">⚙</button>':''}`;
 }
@@ -320,7 +320,7 @@ function renderOv(){
 function renderStatus(){
   renderBar();
   const sd=$('side'),side=st.vert===false&&isStr()&&st.run;
-  sd.hidden=!side;if(side)sd.innerHTML=st.ts<0?(st.mode==='shred'?(st.inReview?`<b class="lvup">Review</b><span>${st.revTotal} notes</span>`:st.rev?`<b class="lvup">${st.rev.fixed}/${st.rev.total}</b><span>fixed</span>`:st.round?`<b class="lvup">${st.round.score}</b><span>${st.round.isBest?'new best!':'best '+st.round.best}</span>`:`<b class="lvup">Go</b><span>${st.curBpm} BPM</span>`):`<b class="lvup">Lv ${st.level}</b><span>${st.curBpm} BPM</span>`):`<b>${nm(st.target)}</b><span>on ${SN[st.ts]}</span>`;
+  sd.hidden=!side;if(side)sd.innerHTML=st.ts<0?(st.mode==='shred'?(st.inReview?`<b class="lvup">Review</b><span>${st.revTotal} notes</span>`:st.rev?`<b class="lvup">✓</b><span>review done</span>`:st.round?`<b class="lvup">${st.round.score}</b><span>${st.round.isBest?'new best!':'best '+st.round.best}</span>`:`<b class="lvup">Go</b><span>${st.curBpm} BPM</span>`):`<b class="lvup">Lv ${st.level}</b><span>${st.curBpm} BPM</span>`):`<b>${nm(st.target)}</b><span>on ${SN[st.ts]}</span>`;
   const el=$('status');el.hidden=false;
   if(st.mode==='explore'){
     $('ov').hidden=true;
@@ -334,7 +334,7 @@ function renderStatus(){
   if(st.mode==='find'){
     el.innerHTML=`<div class="prompt"><b class="big">${nm(st.target)}</b><span class="prog">${st.found.size}/${st.need}</span>${poolHtml}</div>`;
   }else if(isStr()&&st.ts<0){
-    if(st.mode==='shred'){el.innerHTML=`<div class="prompt"><span class="res">${st.inReview?`Review · ${st.revTotal} notes to fix · score ${st.round?st.round.score:0}`:st.rev?`Fixed ${st.rev.fixed}/${st.rev.total} · next round`:st.round?`Score ${st.round.score} · ${st.round.isBest?'<span class="new">new best!</span>':'best '+st.round.best}`:'Get ready'}</span><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.inReview?'4 beats per note':st.round||st.rev?'next round':`${st.curBpm} BPM`}</span></div>`;}
+    if(st.mode==='shred'){el.innerHTML=`<div class="prompt"><span class="res">${st.inReview?`Review · ${st.revTotal} notes to fix · score ${st.round?st.round.score:0}`:st.rev?`Review done · ${st.rev.total} fixed`:st.round?`Score ${st.round.score} · ${st.round.isBest?'<span class="new">new best!</span>':'best '+st.round.best}`:'Get ready'}</span><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.inReview?'4 beats per note':st.round||st.rev?'next round':`${st.curBpm} BPM`}</span></div>`;}
     else el.innerHTML=`<div class="prompt"><b class="lvup">Level ${st.level}</b><span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span><span class="prog">${st.curBpm} BPM · get ready</span></div>`;
   }else if(isStr()){
     const beats=isMetro()?`<span class="beats">${[0,1,2,3].map(i=>`<i class="${i===0?'one':''}${i===st.beat?' on':''}"></i>`).join('')}</span>`:'';
@@ -545,6 +545,7 @@ function start(){
   renderAll();tick();
 }
 function roundDone(){
+  if(st.inReview&&st.reviewList.length){startReview(false);renderStatus();paint();return}
   if(st.inReview){
     st.inReview=false;st.rev={fixed:st.revFixed,total:st.revTotal};st.round=null;
     Object.assign(st,{score:0,hits:0,miss:0,streak:0,passN:0,flash:{}});
@@ -558,10 +559,10 @@ function roundDone(){
   if(st.reviewList.length){startReview();renderStatus();paint();return}
   startTempo();renderStatus();paint();
 }
-function startReview(){
+function startReview(first=true){
   st.inReview=true;const list=st.reviewList.slice().sort(()=>Math.random()-.5);st.reviewList=[];
-  st.revTotal=list.length;st.revFixed=0;st.curBpm=st.bpm;
-  playSeq([{count:true,target:-1,ts:-1},...list]);
+  if(first){st.revTotal=list.length;st.revFixed=0}st.curBpm=st.bpm;
+  playSeq(first?[{count:true,target:-1,ts:-1},...list]:list);
 }
 function finish(){
   if(!st.run)return;
