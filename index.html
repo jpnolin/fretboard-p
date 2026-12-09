@@ -517,14 +517,14 @@ function runMetro(){
     const tl=$('t');if(tl&&st.mode==='shred')tl.textContent=Math.max(0,st.seq.length-Math.max(2,mi));else if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
     if(mi!==st.mi){
       if(st.mi>=0&&!st.seq[st.mi].count){
-        if(st.mode==='shred'){if(!st.answered){if(st.inReview){addReview(st.target,st.ts);for(let g=0;g<=12;g++)if(noteAt(st.ts,g)===st.target)flash(st.ts+'-'+g,'miss',700)}else{judge();addReview(st.target,st.ts)}sfx(false)}}else judge();
+        if(st.mode==='shred'){if(!st.inReview)st.flash={};st.boundary=true;if(!st.answered){if(st.inReview){addReview(st.target,st.ts);for(let g=0;g<=12;g++)if(noteAt(st.ts,g)===st.target)flash(st.ts+'-'+g,'miss',700)}else{judge();addReview(st.target,st.ts)}sfx(false)}}else judge();
         if(st.mode==='climb'){
           if(st.lives<=0){finish();return}
           if(st.lvlHits>=10){st.level++;st.lives=Math.min(5,st.lives+1);startLevel();renderStatus();paint();return}
         }
       }
       if(mi>=st.seq.length){if(st.mode==='climb'){startLevel();renderStatus();paint();return}if(st.mode==='shred'){roundDone();return}finish();return}
-      st.mi=mi;st.answered=false;st.target=st.seq[mi].target;st.ts=st.seq[mi].ts;st.pickF=null;st.beat=b;renderStatus();paint();return;
+      st.boundary=false;st.mi=mi;st.answered=false;st.target=st.seq[mi].target;st.ts=st.seq[mi].ts;st.pickF=null;st.beat=b;renderStatus();paint();return;
     }
     if(b!==st.beat){st.beat=b;dots()}
   },10);
@@ -594,7 +594,7 @@ function nextName(){
   for(const s of activeS())for(let f=0;f<=12;f++)if(pn.includes(noteAt(s,f))&&!(st.q&&st.q.s===s&&st.q.f===f))c.push({s,f});
   st.q=Object.assign(pick(c),{show:false});st.lock=false;
 }
-function flash(k,cls,ms){st.flash[k]=cls;paint();setTimeout(()=>{delete st.flash[k];paint()},ms)}
+function flash(k,cls,ms){st.flash[k]=cls;paint();if(st.mode==='shred'&&st.run&&!st.inReview&&!st.boundary)return;const id=st.fid=(st.fid||0)+1,fl=st.flash;setTimeout(()=>{if(st.flash===fl&&st.flash[k]===cls){delete st.flash[k];paint()}},ms)}
 
 function tapCell(s,f){
   if(!strOn(s))return;
