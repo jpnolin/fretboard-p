@@ -30,6 +30,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-
 .top{display:flex;gap:6px;padding:8px 10px 0;max-width:1240px;width:100%;margin:0 auto}
 .home{flex:1;overflow:auto;width:100%;max-width:760px;margin:0 auto;padding:clamp(20px,5vh,48px) 16px}
 .home[hidden],#game[hidden]{display:none}
+.statbtn{margin-top:12px;width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--card);font:700 22px "Barlow Condensed",sans-serif;text-align:left;padding:0 16px}
+.shead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.shead .x{height:48px}
+.sh2{font:700 24px "Barlow Condensed",sans-serif;margin:18px 0 6px}
+.smap{display:grid;grid-template-columns:24px repeat(13,minmax(0,1fr));gap:2px;background:var(--wood);padding:6px;border-radius:10px}
+.smap i{font-style:normal;display:grid;place-items:center;min-height:30px;border-radius:6px;font:700 13px "Barlow Condensed",sans-serif;color:rgba(239,230,210,.35)}
+.smap i.l{color:var(--ivory);font-size:14px}.smap i.fl{color:var(--mute);background:var(--bg);min-height:20px}
+.smap i.hm{color:#fff}
+.sg{display:grid;gap:6px}
+.srow{display:grid;grid-template-columns:110px 70px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.srow b{font:700 20px "Barlow Condensed",sans-serif}.srow .sv{font:700 26px "Barlow Condensed",sans-serif;text-align:right}
+.srow small{color:var(--mute);font-size:13px;display:block}
+.spark{display:flex;align-items:flex-end;gap:3px;height:30px;margin-top:4px}.spark span{flex:1;max-width:14px;background:var(--cy);border-radius:2px 2px 0 0;min-height:2px}
+.sempty{color:var(--mute)}
+.sreset{margin-top:10px}
 h1{font:700 clamp(34px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
 .sub{color:var(--mute);margin:4px 0 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .instbtn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
@@ -127,6 +141,7 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .c.oz{filter:brightness(.84) saturate(.9)}
 .h .c.zl{box-shadow:inset 2px 0 0 rgba(37,198,234,.3)}.h .c.zr{box-shadow:inset -2px 0 0 rgba(37,198,234,.3)}
 .menu .set.wide{grid-column:1/-1}
+.dnote{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
 @media(max-height:400px){.menu .chip{min-height:34px}.menu .go{min-height:44px}.menu .mset{gap:4px 24px}.menu{gap:6px;padding:2px 8px}.ov{padding:4px}}
 .c.inl::after{content:"";position:absolute;z-index:0;width:14px;height:14px;border-radius:50%;background:var(--ivory);opacity:.85}
 .c.off::before{opacity:.25}.c.off{cursor:default}
@@ -176,6 +191,11 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
   <h1>Fretboard drills</h1>
   <p class="sub"><button class="instbtn" id="instbtn"></button> <span>frets 0–12</span></p>
   <div class="games" id="games"></div>
+  <button class="statbtn" id="statbtn">Stats ›</button>
+</section>
+<section class="home" id="statsv" hidden>
+  <div class="shead"><button class="x" id="sback" aria-label="Back">✕</button><h1>Stats</h1></div>
+  <div id="sbody"></div>
 </section>
 <div id="game" hidden>
 <header class="top" id="bar"></header>
@@ -211,8 +231,9 @@ let saved={};
 try{saved=JSON.parse(localStorage.getItem('bassfb')||'{}')}catch(e){}
 st.sound=true;st.bpm=60;st.cbpm=null;st.snotes=40;st.zone='all';st.zoneCur=null;
 for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm','snotes','zone'])if(saved[k]!==undefined)st[k]=saved[k];
-const best=saved.best||{},hist=saved.hist||{};
-const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,zone:st.zone,inst:st.inst,best,hist}))}catch(e){}};
+const best=saved.best||{},hist=saved.hist||{},stats=saved.stats||{};
+if(!st.smode)st.smode=saved.smode||'normal';
+const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,zone:st.zone,smode:st.smode,inst:st.inst,best,hist,stats}))}catch(e){}};
 const nm=n=>(st.flat?FL:SH)[n];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 setInst(st.inst);if(st.strings.length!==NS)st.strings=Array(NS).fill(1);
@@ -282,10 +303,10 @@ const G=[['explore','Explore','See where every note sits'],['find','Find all','T
 const NAMES=Object.fromEntries(G.map(g=>[g[0],g[1]]));
 if(st.cbpm==null)st.cbpm=st.bpm;
 const ipre=()=>st.inst==='b5'?'':st.inst+':';
-const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:m==='shred'?`shred-${st.pool}-${st.snotes}-${st.bpm}`+(st.zone==='all'?'':`-z${st.zone}`):`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
+const keyFor=m=>ipre()+(m==='climb'?`climb-${st.cbpm}`:m==='shred'?(st.smode==='drill'?`shred-drill-${st.snotes}-${st.bpm}`:`shred-${st.pool}-${st.snotes}-${st.bpm}`+(st.zone==='all'?'':`-z${st.zone}`)):`${m}-${st.pool}-${st.dur}`+(m==='tempo'?`-${st.bpm}`:''));
 const keyOf=()=>keyFor(st.mode);
 function keyLabel(k){
-  const p=k.split('-'),P={all:'All 12',nat:'Naturals',rand:'Random'};
+  const p=k.split('-'),P={all:'All 12',nat:'Naturals',rand:'Random',drill:'Drill'};
   if(p[0]==='climb')return`start ${p[1]} BPM`;
   if(p[0]==='shred'){const z=p[4]?p[4].slice(1):'';return`${P[p[1]]} · ${p[2]} notes · ${p[3]} BPM`+(z?` · ${z==='rand'?'random zone':`frets ${z}–${+z+3}`}`:'')}
   return[P[p[1]],+p[2]?p[2]+'s':'no timer',p[3]?p[3]+' BPM':''].filter(Boolean).join(' · ');
@@ -297,6 +318,27 @@ function topBest(m){
 function renderInst(){
   $('instbtn').textContent=`${INST[st.inst].name} · ${SN.join(' ')} ▾`;
   $('imenu').innerHTML=`<div class="set"><span>Instrument</span></div>`+Object.entries(INST).map(([k,I])=>`<button class="iopt" data-i="${k}" aria-pressed="${k===st.inst}"><b>${I.name}</b><span>${I.sn.join(' ')}</span></button>`).join('')+`<button class="ghostbtn done" id="icancel">Cancel</button>`;
+}
+function renderStats(){
+  const ss=[...Array(NS).keys()].reverse();
+  const miss={};for(const k in stats){const [i,s,n]=k.split('|');if(i===st.inst&&typeof stats[k]==='number')miss[s+'|'+n]=stats[k]}
+  const mx=Math.max(1,...Object.values(miss));
+  let map='';
+  for(const s of ss){map+=`<i class="l">${SN[s]}</i>`;for(let f=0;f<=12;f++){const n=noteAt(s,f),m=miss[s+'|'+n]||0;
+    map+=m?`<i class="hm" style="background:color-mix(in srgb,#ff4d4d ${Math.round(30+70*m/mx)}%,var(--wood))">${nm(n)}</i>`:`<i>${nm(n)}</i>`}}
+  map+=`<i class="fl"></i>`+[...Array(13).keys()].map(f=>`<i class="fl">${f}</i>`).join('');
+  const total=Object.keys(miss).length;
+  const rows=G.filter(g=>g[0]!=='explore').map(([m,n])=>{
+    const t=topBest(m);if(!t)return`<div class="srow"><b>${n}</b><span class="sv">–</span><small>not played yet</small></div>`;
+    let K=null;for(const k in best){const kk=k.slice(ipre().length);if((ipre()?k.startsWith(ipre()):!k.includes(':'))&&kk.split('-')[0]===m&&best[k]===t.v){K=k;break}}
+    const h=(K&&hist[K])||[],hm=Math.max(1,...h);
+    return`<div class="srow"><b>${n}</b><span class="sv">${t.v}</span><div><small>best · ${t.lbl}</small>${h.length?`<div class="spark">${h.map(v=>`<span style="height:${Math.max(6,v/hm*100)}%" title="${v}"></span>`).join('')}</div>`:''}</div></div>`;
+  }).join('');
+  $('sbody').innerHTML=`<div class="sh2">Notes you miss in Shred</div>
+  ${total?`<p class="sub">${total} note${total>1?'s':''} on ${INST[st.inst].name}: the redder, the more often missed. Each correct answer takes one miss off.</p>`:`<p class="sempty">No missed notes saved yet. Play Shred and they'll show up here.</p>`}
+  <div class="smap">${map}</div>
+  <div class="sh2">Best scores</div><div class="sg">${rows}</div>
+  ${total?`<button class="ghostbtn sreset" id="sreset">Clear missed notes</button>`:''}`;
 }
 function renderHome(){
   renderInst();
@@ -358,7 +400,8 @@ function settingsRows(){
   let h='';
   if(st.mode!=='explore'&&st.mode!=='climb'){
     h+=`<div class="set"><span>Notes</span>${chips('pool',[['all','All 12'],['nat','Naturals'],['rand','Random']],st.pool)}</div>`;
-    if(st.mode==='shred')h+=`<div class="set wide"><span>Zone</span>${chips('zone',[['all','All'],[0,'0–3'],[3,'3–6'],[5,'5–8'],[7,'7–10'],[9,'9–12'],['rand','Random']],st.zone)}</div>`;
+    if(st.mode==='shred'){const w=worst().length;h+=`<div class="set wide"><span>Mode</span>${chips('smode',[['normal','Normal'],['drill','Drill · worst spots']],st.smode)}${st.smode==='drill'?`<em class="dnote">${w?`${w} missed note${w>1?'s':''} saved`:'no missed notes yet, play Normal first'}</em>`:''}</div>`}
+    if(st.mode==='shred'&&st.smode!=='drill')h+=`<div class="set wide"><span>Zone</span>${chips('zone',[['all','All'],[0,'0–3'],[3,'3–6'],[5,'5–8'],[7,'7–10'],[9,'9–12'],['rand','Random']],st.zone)}</div>`;
     if(st.mode==='shred')h+=`<div class="set"><span>Count</span>${chips('snotes',[[20,'20'],[40,'40'],[60,'60'],[100,'100']],st.snotes)}</div>`;
     else h+=`<div class="set"><span>Time</span>${chips('dur',[[30,'30s'],[60,'60s'],[90,'90s'],[0,'∞']],st.dur)}</div>`;
   }
@@ -418,7 +461,15 @@ function startTempo(){
   st.curBpm=st.bpm;
   const mMs=240000/st.bpm,count=st.mode==='shred'?st.snotes:st.dur?Math.max(1,Math.round(st.dur*1000/mMs)):32,seq=[];
   st.zoneCur=null;
-  if(st.mode==='shred'&&st.zone!=='all'){
+  const W=st.mode==='shred'&&st.smode==='drill'?worst():[];
+  if(W.length){
+    let prev=null;
+    for(let k=0;k<count;k++){
+      let c=W.filter(q=>q!==prev);if(!c.length)c=W;const tot=c.reduce((a,q)=>a+q.c,0);let r=Math.random()*tot,q=c[0];
+      for(const x of c){r-=x.c;if(r<=0){q=x;break}}
+      prev=q;seq.push({target:q.target,ts:q.ts});
+    }
+  }else if(st.mode==='shred'&&st.zone!=='all'&&st.smode!=='drill'){
     const z=st.zone==='rand'?pick(ZONES):st.zone;st.zoneCur=z;
     const pn=poolNotes(),ss=activeS();let ps=-1,pt=-1;
     for(let k=0;k<count;k++){
@@ -483,9 +534,19 @@ function whoosh(){
     src.connect(bp);bp.connect(g);g.connect(actx.destination);src.start(t);src.stop(t+.26);
   }catch(e){}
 }
+function rec(s,n,ok){
+  if(st.mode!=='shred'||st.inReview)return;
+  const k=`${st.inst}|${s}|${n}`,m=(stats[k]||0)+(ok?-1:1);
+  if(m>0)stats[k]=Math.min(m,9);else delete stats[k];
+}
+function worst(){
+  const ss=activeS(),out=[];
+  for(const k in stats){const [i,s,n]=k.split('|');if(i!==st.inst||!ss.includes(+s)||typeof stats[k]!=='number')continue;out.push({ts:+s,target:+n,c:stats[k]})}
+  return out.sort((a,b)=>b.c-a.c).slice(0,12);
+}
 function passNote(){
   if(st.mode!=='shred'||!st.run||st.answered||st.ts<0)return;
-  st.answered=true;addReview(st.target,st.ts);st.passN++;st.streak=0;
+  st.answered=true;addReview(st.target,st.ts);rec(st.ts,st.target,false);st.passN++;st.streak=0;
   for(let g=0;g<=12;g++)if(noteAt(st.ts,g)===st.target)flash(st.ts+'-'+g,'miss',800);
   whoosh();renderStatus();paint();
 }
@@ -517,14 +578,14 @@ function runMetro(){
     const tl=$('t');if(tl&&st.mode==='shred')tl.textContent=Math.max(0,st.seq.length-Math.max(2,mi));else if(tl&&st.dur)tl.textContent=Math.max(0,Math.ceil((st.seq.length*mMs-pos)/1000))+'s';
     if(mi!==st.mi){
       if(st.mi>=0&&!st.seq[st.mi].count){
-        if(st.mode==='shred'){if(!st.inReview)st.flash={};st.boundary=true;if(!st.answered){if(st.inReview){addReview(st.target,st.ts);for(let g=0;g<=12;g++)if(noteAt(st.ts,g)===st.target)flash(st.ts+'-'+g,'miss',700)}else{judge();addReview(st.target,st.ts)}sfx(false)}}else judge();
+        if(st.mode==='shred'){if(!st.inReview)st.flash={};st.boundary=true;if(!st.answered){if(st.inReview){addReview(st.target,st.ts);for(let g=0;g<=12;g++)if(noteAt(st.ts,g)===st.target)flash(st.ts+'-'+g,'miss',700)}else{judge();addReview(st.target,st.ts);rec(st.ts,st.target,false)}sfx(false)}}else judge();
         if(st.mode==='climb'){
           if(st.lives<=0){finish();return}
           if(st.lvlHits>=10){st.level++;st.lives=Math.min(5,st.lives+1);startLevel();renderStatus();paint();return}
         }
       }
       if(mi>=st.seq.length){if(st.mode==='climb'){startLevel();renderStatus();paint();return}if(st.mode==='shred'){roundDone();return}finish();return}
-      st.boundary=false;st.mi=mi;st.answered=false;st.target=st.seq[mi].target;st.ts=st.seq[mi].ts;st.pickF=null;st.beat=b;renderStatus();paint();return;
+      st.boundary=false;st.itemT=performance.now();st.mi=mi;st.answered=false;st.target=st.seq[mi].target;st.ts=st.seq[mi].ts;st.pickF=null;st.beat=b;renderStatus();paint();return;
     }
     if(b!==st.beat){st.beat=b;dots()}
   },10);
@@ -552,7 +613,7 @@ function roundDone(){
     startTempo();renderStatus();paint();return;
   }
   const key=keyOf(),prev=best[key]||0,isBest=st.score>prev&&st.score>0;
-  if(isBest)best[key]=st.score;
+  if(isBest)best[key]=st.score;st.statDirty=false;
   (hist[key]=hist[key]||[]).push(st.score);hist[key]=hist[key].slice(-8);save();
   st.round={score:st.score,best:Math.max(prev,st.score),isBest};
   Object.assign(st,{score:0,hits:0,miss:0,streak:0,passN:0,flash:{}});st.rev=null;
@@ -602,7 +663,7 @@ function tapCell(s,f){
   if(st.mode==='explore'){
     const i=st.sel.indexOf(n);i<0?st.sel.push(n):st.sel.splice(i,1);save();renderAll();return;
   }
-  if(st.mode==='shred'){if(!st.run||s!==st.ts||st.answered)return;if(st.inReview){reviewTap(s,f);return}st.answered=true;st.pickF=f;const ok=judge();if(!ok)addReview(st.target,st.ts);sfx(ok);renderStatus();paint();return}
+  if(st.mode==='shred'){if(!st.run||s!==st.ts||st.answered)return;if(st.inReview){reviewTap(s,f);return}st.answered=true;st.pickF=f;const ok=judge();rec(st.ts,st.target,ok);if(!ok)addReview(st.target,st.ts);sfx(ok);renderStatus();paint();return}
   if(isMetro()){if(!st.run||s!==st.ts)return;st.pickF=st.pickF===f?null:f;paint();return}
   if(!isFind()||!st.run||st.lock)return;
   if(st.mode==='string'){
@@ -638,6 +699,7 @@ function openGame(m){
 }
 function closeGame(){
   if(st.run&&st.hits+st.miss>0&&st.mode!=='shred')finish();
+  save();
   resetGame();$('scrim').hidden=true;
   $('game').hidden=true;$('home').hidden=false;document.body.classList.remove('ingame');renderHome();
 }
@@ -648,6 +710,11 @@ $('iscrim').addEventListener('click',e=>{
   if(e.target.id==='iscrim'||e.target.id==='icancel')$('iscrim').hidden=true;
 });
 $('games').addEventListener('click',e=>{const b=e.target.closest('.gm');if(b)openGame(b.dataset.m)});
+$('statbtn').addEventListener('click',()=>{renderStats();$('home').hidden=true;$('statsv').hidden=false});
+$('sback').addEventListener('click',()=>{$('statsv').hidden=true;$('home').hidden=false;renderHome()});
+$('sbody').addEventListener('click',e=>{const b=e.target.closest('#sreset');if(!b)return;
+  if(b.dataset.armed){for(const k in stats)if(k.startsWith(st.inst+'|'))delete stats[k];save();renderStats()}
+  else{b.dataset.armed='1';b.textContent='Tap again to clear'}});
 $('bar').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='close')closeGame();if(id==='gear')$('scrim').hidden=false});
 $('ov').addEventListener('click',e=>{if(e.target.closest('#start')){start();return}const b=e.target.closest('button[data-g]');if(b)onSet(b)});
 let swipe=null,skipClick=false;
@@ -671,6 +738,7 @@ function onSet(b){
   if(g==='pool')st.pool=v;
   if(g==='dur')st.dur=+v;
   if(g==='snotes')st.snotes=+v;
+  if(g==='smode')st.smode=v;
   if(g==='zone')st.zone=v==='all'||v==='rand'?v:+v;
   if(g==='bpm')st.bpm=+v;
   if(g==='cbpm')st.cbpm=+v;
