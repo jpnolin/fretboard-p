@@ -44,6 +44,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-
 .spark{display:flex;align-items:flex-end;gap:3px;height:30px;margin-top:4px}.spark span{flex:1;max-width:14px;background:var(--cy);border-radius:2px 2px 0 0;min-height:2px}
 .sempty{color:var(--mute)}
 .sreset{margin-top:10px}
+.dbars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 6px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.dbar{flex:1;max-width:48px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;position:relative}
+.dbar span{width:100%;background:var(--cy);border-radius:4px 4px 0 0;min-height:3px}
+.dbar em{font-style:normal;font:700 13px "Barlow Condensed",sans-serif;order:-1}.dbar small{color:var(--mute);font-size:12px;padding-bottom:4px}
+.days{display:grid;gap:6px}
+.day{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.day summary{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:12px 14px;cursor:pointer}
+.day summary::-webkit-details-marker{display:none}
+.day summary>b{font:700 19px "Barlow Condensed",sans-serif;min-width:120px}.day summary span{color:var(--mute)}.day summary span b{color:var(--ink)}
+.runs{padding:0 14px 12px;display:grid;gap:4px}
+.runs div{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:6px}
+.runs b{color:var(--ink);min-width:48px}
 h1{font:700 clamp(34px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
 .sub{color:var(--mute);margin:4px 0 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .instbtn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
@@ -231,9 +243,9 @@ let saved={};
 try{saved=JSON.parse(localStorage.getItem('bassfb')||'{}')}catch(e){}
 st.sound=true;st.bpm=60;st.cbpm=null;st.snotes=40;st.zone='all';st.zoneCur=null;
 for(const k of ['inst','mode','flat','strings','pool','dur','sel','sound','bpm','cbpm','snotes','zone'])if(saved[k]!==undefined)st[k]=saved[k];
-const best=saved.best||{},hist=saved.hist||{},stats=saved.stats||{};
+const best=saved.best||{},hist=saved.hist||{},stats=saved.stats||{},runs=saved.runs||[];
 if(!st.smode)st.smode=saved.smode||'normal';
-const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,zone:st.zone,smode:st.smode,inst:st.inst,best,hist,stats}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('bassfb',JSON.stringify({mode:st.mode,flat:st.flat,strings:st.strings,pool:st.pool,dur:st.dur,sel:st.sel,sound:st.sound,bpm:st.bpm,cbpm:st.cbpm,snotes:st.snotes,zone:st.zone,smode:st.smode,inst:st.inst,best,hist,stats,runs:runs.slice(-3000)}))}catch(e){}};
 const nm=n=>(st.flat?FL:SH)[n];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 setInst(st.inst);if(st.strings.length!==NS)st.strings=Array(NS).fill(1);
@@ -319,6 +331,22 @@ function renderInst(){
   $('instbtn').textContent=`${INST[st.inst].name} · ${SN.join(' ')} ▾`;
   $('imenu').innerHTML=`<div class="set"><span>Instrument</span></div>`+Object.entries(INST).map(([k,I])=>`<button class="iopt" data-i="${k}" aria-pressed="${k===st.inst}"><b>${I.name}</b><span>${I.sn.join(' ')}</span></button>`).join('')+`<button class="ghostbtn done" id="icancel">Cancel</button>`;
 }
+function shredDays(){
+  const R=runs.filter(r=>r.i===st.inst);
+  if(!R.length)return`<div class="sh2">Shred by day</div><p class="sempty">No Shred rounds saved yet. Every finished round will show up here.</p>`;
+  const day=t=>new Date(t).toLocaleDateString('en-CA'),D={};
+  for(const r of R)(D[day(r.t)]=D[day(r.t)]||[]).push(r);
+  const days=Object.keys(D).sort().reverse();
+  const pct=r=>Math.round(r.s/r.n*100);
+  const fmtDay=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const zl=r=>r.m==='d'?'drill':r.z==='all'||r.z===''?'all frets':r.z==='rand'?'random zone':`frets ${r.z}–${+r.z+3}`;
+  const last=days.slice(0,14).reverse();
+  const bars=last.map(d=>{const a=Math.round(D[d].reduce((x,r)=>x+pct(r),0)/D[d].length);return`<div class="dbar"><span style="height:${Math.max(3,a*.72)}%"></span><em>${a}%</em><small>${d.slice(8)}</small></div>`}).join('');
+  const rows=days.map((d,k)=>{const L=D[d],bs=Math.max(...L.map(r=>r.s)),av=(L.reduce((x,r)=>x+r.s,0)/L.length).toFixed(1),ap=Math.round(L.reduce((x,r)=>x+pct(r),0)/L.length);
+    return`<details class="day"${k===0?' open':''}><summary><b>${fmtDay(d)}</b><span>${L.length} round${L.length>1?'s':''}</span><span>best <b>${bs}</b></span><span>avg <b>${av}</b></span><span><b>${ap}%</b></span></summary>
+    <div class="runs">${L.slice().reverse().map(r=>`<div><span>${new Date(r.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><b>${r.s}/${r.n}</b><span>${pct(r)}%</span><span>${r.b} BPM</span><span>${zl(r)}</span>${r.p?`<span>${r.p} passed</span>`:''}</div>`).join('')}</div></details>`}).join('');
+  return`<div class="sh2">Shred by day</div><div class="dbars">${bars}</div><p class="sub">Average % correct per day, last ${last.length} day${last.length>1?'s':''}.</p><div class="days">${rows}</div>`;
+}
 function renderStats(){
   const ss=[...Array(NS).keys()].reverse();
   const miss={};for(const k in stats){const [i,s,n]=k.split('|');if(i===st.inst&&typeof stats[k]==='number')miss[s+'|'+n]=stats[k]}
@@ -337,6 +365,7 @@ function renderStats(){
   $('sbody').innerHTML=`<div class="sh2">Notes you miss in Shred</div>
   ${total?`<p class="sub">${total} note${total>1?'s':''} on ${INST[st.inst].name}: the redder, the more often missed. Each correct answer takes one miss off.</p>`:`<p class="sempty">No missed notes saved yet. Play Shred and they'll show up here.</p>`}
   <div class="smap">${map}</div>
+  ${shredDays()}
   <div class="sh2">Best scores</div><div class="sg">${rows}</div>
   ${total?`<button class="ghostbtn sreset" id="sreset">Clear missed notes</button>`:''}`;
 }
@@ -614,6 +643,7 @@ function roundDone(){
   }
   const key=keyOf(),prev=best[key]||0,isBest=st.score>prev&&st.score>0;
   if(isBest)best[key]=st.score;st.statDirty=false;
+  runs.push({t:Date.now(),i:st.inst,s:st.score,n:st.snotes,b:st.bpm,m:st.smode==='drill'?'d':'n',z:st.smode==='drill'?'':String(st.zone),p:st.passN||0});
   (hist[key]=hist[key]||[]).push(st.score);hist[key]=hist[key].slice(-8);save();
   st.round={score:st.score,best:Math.max(prev,st.score),isBest};
   Object.assign(st,{score:0,hits:0,miss:0,streak:0,passN:0,flash:{}});st.rev=null;
