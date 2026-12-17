@@ -377,8 +377,8 @@ function renderBar(){
   const bar=$('bar');
   if(st.run){
     const b=best[keyOf()]||0,beat=st.score>b&&st.score>0,pct=beat?100:b?st.score/b*100:0;
-    if(st.mode==='shred'&&st.inReview){bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar"><div class="pfill" style="width:${st.revTotal?st.revFixed/st.revTotal*100:0}%"></div><b class="pscore">${st.revFixed}/${st.revTotal}</b><span class="pbest">review · ${st.revTotal-st.revFixed} to go</span></div>`;return}
-    bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.mode==='shred'?`<div class="num tm"><span id="t">${st.snotes}</span><small>left</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
+    if(st.mode==='shred'&&st.inReview){bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button>${st.mode==='shred'?'<button class="x" id="restart" aria-label="Restart round">↻</button>':''}<div class="pbar"><div class="pfill" style="width:${st.revTotal?st.revFixed/st.revTotal*100:0}%"></div><b class="pscore">${st.revFixed}/${st.revTotal}</b><span class="pbest">review · ${st.revTotal-st.revFixed} to go</span></div>`;return}
+    bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button>${st.mode==='shred'?'<button class="x" id="restart" aria-label="Restart round">↻</button>':''}<div class="pbar${beat?' beat':''}"><div class="pfill" style="width:${pct}%"></div><b class="pscore">${st.score}</b><span class="pbest">${beat&&b?'new best!':b?'best '+b:'no best yet'}</span></div>${st.mode==='climb'?`<div class="lives"><b>${'♥'.repeat(st.lives)}<i>${'♥'.repeat(5-st.lives)}</i></b><small>Lv ${st.level}</small></div>`:st.mode==='shred'?`<div class="num tm"><span id="t">${st.snotes}</span><small>left</small></div>`:st.dur?`<div class="num tm"><span id="t">${fmt(timeLeft())}</span></div>`:''}`;
   }else bar.innerHTML=`<button class="x" id="close" aria-label="Close game">✕</button><div class="title">${NAMES[st.mode]}</div>${st.mode==='explore'?'<button class="gear" id="gear" aria-label="Settings">⚙</button>':''}`;
 }
 function renderOv(){
@@ -745,7 +745,12 @@ $('sback').addEventListener('click',()=>{$('statsv').hidden=true;$('home').hidde
 $('sbody').addEventListener('click',e=>{const b=e.target.closest('#sreset');if(!b)return;
   if(b.dataset.armed){for(const k in stats)if(k.startsWith(st.inst+'|'))delete stats[k];save();renderStats()}
   else{b.dataset.armed='1';b.textContent='Tap again to clear'}});
-$('bar').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='close')closeGame();if(id==='gear')$('scrim').hidden=false});
+$('bar').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='close')closeGame();if(id==='restart')restartShred();if(id==='gear')$('scrim').hidden=false});
+function restartShred(){
+  if(st.mode!=='shred'||!st.run)return;
+  Object.assign(st,{score:0,hits:0,miss:0,streak:0,passN:0,flash:{},reviewList:[],inReview:false,round:null,rev:null,boundary:false});
+  startTempo();renderStatus();paint();
+}
 $('ov').addEventListener('click',e=>{if(e.target.closest('#start')){start();return}const b=e.target.closest('button[data-g]');if(b)onSet(b)});
 let swipe=null,skipClick=false;
 $('board').addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY}});
