@@ -36,7 +36,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-
 .smap{display:grid;grid-template-columns:24px repeat(13,minmax(0,1fr));gap:2px;background:var(--wood);padding:6px;border-radius:10px}
 .smap i{font-style:normal;display:grid;place-items:center;min-height:30px;border-radius:6px;font:700 13px "Barlow Condensed",sans-serif;color:rgba(239,230,210,.35)}
 .smap i.l{color:var(--ivory);font-size:14px}.smap i.fl{color:var(--mute);background:var(--bg);min-height:20px}
-.smap i.hm{color:#fff}
+.smap i.hm{color:#fff}.smap sup{font-size:10px;margin-left:1px;opacity:.85}
 .sg{display:grid;gap:6px}
 .srow{display:grid;grid-template-columns:110px 70px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .srow b{font:700 20px "Barlow Condensed",sans-serif}.srow .sv{font:700 26px "Barlow Condensed",sans-serif;text-align:right}
@@ -353,7 +353,7 @@ function renderStats(){
   const mx=Math.max(1,...Object.values(miss));
   let map='';
   for(const s of ss){map+=`<i class="l">${SN[s]}</i>`;for(let f=0;f<=12;f++){const n=noteAt(s,f),m=miss[s+'|'+n]||0;
-    map+=m?`<i class="hm" style="background:color-mix(in srgb,#ff4d4d ${Math.round(30+70*m/mx)}%,var(--wood))">${nm(n)}</i>`:`<i>${nm(n)}</i>`}}
+    map+=m?`<i class="hm" style="background:color-mix(in srgb,#ff4d4d ${Math.round(12+88*m/mx)}%,var(--wood))">${nm(n)}<sup>${m}</sup></i>`:`<i>${nm(n)}</i>`}}
   map+=`<i class="fl"></i>`+[...Array(13).keys()].map(f=>`<i class="fl">${f}</i>`).join('');
   const total=Object.keys(miss).length;
   const rows=G.filter(g=>g[0]!=='explore').map(([m,n])=>{
@@ -363,7 +363,7 @@ function renderStats(){
     return`<div class="srow"><b>${n}</b><span class="sv">${t.v}</span><div><small>best · ${t.lbl}</small>${h.length?`<div class="spark">${h.map(v=>`<span style="height:${Math.max(6,v/hm*100)}%" title="${v}"></span>`).join('')}</div>`:''}</div></div>`;
   }).join('');
   $('sbody').innerHTML=`<div class="sh2">Notes you miss in Shred</div>
-  ${total?`<p class="sub">${total} note${total>1?'s':''} on ${INST[st.inst].name}: the redder, the more often missed. Each correct answer takes one miss off.</p>`:`<p class="sempty">No missed notes saved yet. Play Shred and they'll show up here.</p>`}
+  ${total?`<p class="sub">${total} note${total>1?'s':''} on ${INST[st.inst].name}: color goes from faint to full red up to your most-missed note (${mx}).</p>`:`<p class="sempty">No missed notes saved yet. Play Shred and they'll show up here.</p>`}
   <div class="smap">${map}</div>
   ${shredDays()}
   <div class="sh2">Best scores</div><div class="sg">${rows}</div>
@@ -565,8 +565,8 @@ function whoosh(){
 }
 function rec(s,n,ok){
   if(st.mode!=='shred'||st.inReview)return;
-  const k=`${st.inst}|${s}|${n}`,m=(stats[k]||0)+(ok?-1:1);
-  if(m>0)stats[k]=Math.min(m,9);else delete stats[k];
+  if(ok)return;
+  const k=`${st.inst}|${s}|${n}`;stats[k]=(stats[k]||0)+1;
 }
 function worst(){
   const ss=activeS(),out=[];
